@@ -1,0 +1,32 @@
+# =============================================================
+#  render.yaml — one-click deploy blueprint for Render.com
+#  Render reads this file and creates the web service for you.
+#  (You still add the DB_* secrets in the Render dashboard.)
+# =============================================================
+services:
+  - type: web
+    name: crumbs-to-care
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      # JWT secret is generated for you automatically.
+      - key: JWT_SECRET
+        generateValue: true
+      # These you fill in the Render dashboard (they are secrets).
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

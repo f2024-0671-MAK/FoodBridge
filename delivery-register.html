@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delivery Agent Login - Food Bridge</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--green:#06C167;--dg:#048a48;--orange:#FF6B00;--do:#cc5500}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Poppins',sans-serif;background:linear-gradient(135deg,#0a0a0a,#1a0d00);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .wrap{width:100%;max-width:440px}
+  .back{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.6);text-decoration:none;font-size:.82rem;margin-bottom:20px;transition:.2s}
+  .back:hover{color:#fff}
+  .card{background:#fff;border-radius:22px;padding:42px 38px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .card-logo{text-align:center;margin-bottom:24px}
+  .card-logo .role-icon{width:64px;height:64px;background:rgba(255,107,0,.12);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 12px}
+  .card-logo h2{font-size:1.3rem;font-weight:900;color:#111}
+  .card-logo p{font-size:.78rem;color:#999;margin-top:4px}
+  .tabs{display:flex;background:#f3f4f6;border-radius:12px;padding:4px;margin-bottom:26px}
+  .tab{flex:1;padding:9px;text-align:center;border:none;background:none;font-family:'Poppins',sans-serif;font-size:.82rem;font-weight:600;color:#888;cursor:pointer;border-radius:9px;transition:.2s}
+  .tab.active{background:#fff;color:#111;box-shadow:0 1px 6px rgba(0,0,0,.1)}
+  .sec{display:none}
+  .sec.active{display:block}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:.75rem;font-weight:700;color:#555;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+  .field input, .field select{width:100%;padding:12px 15px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:.9rem;font-family:'Poppins',sans-serif;outline:none;transition:.2s;color:#111}
+  .field input:focus, .field select:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,107,0,.08)}
+  .submit-btn{width:100%;padding:13px;background:var(--orange);color:#fff;border:none;border-radius:11px;font-size:.95rem;font-weight:800;cursor:pointer;font-family:'Poppins',sans-serif;transition:.2s;margin-top:6px}
+  .submit-btn:hover{background:var(--do);transform:translateY(-1px)}
+  .switch-link{text-align:center;margin-top:16px;font-size:.82rem;color:#888}
+  .switch-link a{color:var(--orange);font-weight:700;text-decoration:none;cursor:pointer}
+  .err{background:#fef2f2;border:1px solid #fecaca;color:#dc2626;padding:10px 14px;border-radius:8px;font-size:.78rem;margin-bottom:14px;display:none}
+  .forgot{text-align:right;margin-top:-10px;margin-bottom:14px}
+  .forgot a{font-size:.75rem;color:var(--orange);font-weight:600;text-decoration:none;cursor:pointer}
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:11px 24px;border-radius:10px;font-size:.82rem;font-weight:700;z-index:9999;display:none;box-shadow:0 8px 24px rgba(0,0,0,.2);color:#fff;white-space:nowrap}
+  .toast.show{display:block}
+  .toast.ok{background:var(--orange)}
+  .toast.bad{background:#dc2626}
+  /* perks */
+  .perks{background:#fff8f3;border-radius:12px;padding:16px;margin-bottom:20px}
+  .perks p{font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+  .perk{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#555;margin-bottom:6px}
+  .perk::before{content:'✓';color:var(--orange);font-weight:700}
+  /* RESET MODAL */
+  .ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center}
+  .ov.show{display:flex}
+  .rm{background:#fff;border-radius:18px;padding:36px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .rm h3{font-size:1.05rem;font-weight:800;margin-bottom:6px}
+  .rm p{font-size:.8rem;color:#888;margin-bottom:18px}
+  .rm input{width:100%;padding:11px 14px;border:1.5px solid #e5e7eb;border-radius:9px;font-family:'Poppins',sans-serif;font-size:.88rem;outline:none;margin-bottom:10px}
+  .rm-btns{display:flex;gap:10px}
+  .rm-btns button{flex:1;padding:10px;border:none;border-radius:8px;font-family:'Poppins',sans-serif;font-weight:700;cursor:pointer;font-size:.82rem}
+  .rm-ok{background:var(--orange);color:#fff}
+  .rm-cancel{background:#f3f4f6;color:#555}
+  .step-r{display:none}
+  .step-r.show{display:block}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="ov" id="resetOv">
+  <div class="rm">
+    <h3>🔐 Reset Password</h3>
+    <div class="step-r show" id="rs1">
+      <p>Enter your registered email to receive a reset code.</p>
+      <input type="email" id="rEmail" placeholder="Your email"/>
+      <div class="rm-btns"><button class="rm-cancel" onclick="closeReset()">Cancel</button><button class="rm-ok" onclick="sendCode()">Send Code</button></div>
+    </div>
+    <div class="step-r" id="rs2">
+      <p>Enter the 6-digit code and set a new password.</p>
+      <input type="text" id="rCode" placeholder="6-digit code" maxlength="6"/>
+      <input type="password" id="rNew" placeholder="New password"/>
+      <input type="password" id="rConfirm" placeholder="Confirm password"/>
+      <div class="rm-btns"><button class="rm-cancel" onclick="closeReset()">Cancel</button><button class="rm-ok" onclick="doReset()">Reset</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <a href="index.html" class="back">← Back to Home</a>
+  <div class="card">
+    <div class="card-logo">
+      <div class="role-icon">🛵</div>
+      <h2>Delivery Agent Portal</h2>
+      <p>Pick up food &amp; deliver to Crumbs to Care</p>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('reg',this)">Create Account</button>
+      <button class="tab" onclick="switchTab('login',this)">Sign In</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="sec active" id="reg">
+      <div class="perks">
+        <p>Why join as delivery agent?</p>
+        <div class="perk">Help rescue food in your community</div>
+        <div class="perk">Flexible — pick orders you want</div>
+        <div class="perk">See pickup location &amp; Crumbs to Care drop</div>
+        <div class="perk">Track all your deliveries</div>
+      </div>
+      <div id="reg-err" class="err"></div>
+      <form onsubmit="doRegister(event)">
+        <div class="field"><label>Full Name</label><input type="text" name="name" placeholder="Your full name" required/></div>
+        <div class="field"><label>Email Address</label><input type="email" name="email" placeholder="example@email.com" required/></div>
+        <div class="field"><label>Phone Number</label><input type="tel" name="phone" placeholder="10-digit mobile number" required/></div>
+        <div class="field"><label>Password</label><input type="password" name="password" placeholder="Min 6 characters" required/></div>
+        <div class="field">
+          <label>Vehicle Type</label>
+          <select name="vehicle">
+            <option value="Bicycle">🚲 Bicycle</option>
+            <option value="Scooter" selected>🛵 Scooter / Bike</option>
+            <option value="Auto">🛺 Auto Rickshaw</option>
+            <option value="Car">🚗 Car</option>
+            <option value="Walking">🚶 Walking (nearby only)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Area / District</label>
+          <select name="area">
+            <option value="Bhubaneswar">Bhubaneswar</option>
+            <option value="Cuttack">Cuttack</option>
+            <option value="Puri">Puri</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <button class="submit-btn" type="submit">Register as Delivery Agent →</button>
+      </form>
+      <div class="switch-link">Already registered? <a onclick="switchTab('login',document.querySelectorAll('.tab')[1])">Sign In</a></div>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="sec" id="login">
+      <div id="login-err" class="err"></div>
+      <form onsubmit="doLogin(event)">
+        <div class="field"><label>Email Address</label><input type="email" id="lEmail" placeholder="Your registered email" required/></div>
+        <div class="field"><label>Password</label><input type="password" id="lPass" placeholder="Your password" required/></div>
+        <div class="forgot"><a onclick="openReset()">Forgot password?</a></div>
+        <button class="submit-btn" type="submit">Sign In →</button>
+      </form>
+      <div class="switch-link">New agent? <a onclick="switchTab('reg',document.querySelectorAll('.tab')[0])">Create Account</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- config.js gives us API_BASE + token helpers (shared file) -->
+<script src="js/config.js"></script>
+<script>
+// Already logged in as delivery?
+if(getToken('delivery')) window.location.href='delivery-login.html';
+
+function toast(msg,type){ var t=document.getElementById('toast'); t.textContent=msg; t.className='toast show '+(type||'ok'); setTimeout(function(){t.classList.remove('show');},3000); }
+function showErr(id,msg){ var el=document.getElementById(id); el.textContent=msg; el.style.display='block'; }
+function hideErr(id){ document.getElementById(id).style.display='none'; }
+
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('active');});
+  el.classList.add('active');
+  document.getElementById(id).classList.add('active');
+  hideErr('reg-err'); hideErr('login-err');
+}
+
+// Register a delivery agent through the BACKEND (saved in MySQL, password hashed).
+// Vehicle/Area are extra display info — kept in the local profile only.
+async function doRegister(e){
+  e.preventDefault();
+  hideErr('reg-err');
+  var name=e.target.name.value.trim();
+  var email=e.target.email.value.trim().toLowerCase();
+  var phone=e.target.phone.value.trim();
+  var pass=e.target.password.value;
+  var vehicle=e.target.vehicle.value;
+  var area=e.target.area.value;
+  if(pass.length<6){showErr('reg-err','Password must be at least 6 characters.');return;}
+  if(phone.length<10){showErr('reg-err','Please enter a valid 10-digit phone number.');return;}
+  try{
+    var res=await fetch(API_BASE+'/api/delivery/signup',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name,email:email,password:pass,phone:phone})
+    });
+    var data=await res.json();
+    if(!data.success){ showErr('reg-err',data.message||'Could not create account.'); return; }
+    // Remember display-only extras for the dashboard header.
+    localStorage.setItem('deliveryExtra',JSON.stringify({vehicle:vehicle,area:area,phone:phone}));
+    await deliveryLoginRequest(email,pass);
+  }catch(err){
+    showErr('reg-err','⚠️ Cannot reach server. Is it running? (node server.js)');
+  }
+}
+
+async function doLogin(e){
+  e.preventDefault();
+  hideErr('login-err');
+  var email=document.getElementById('lEmail').value.trim().toLowerCase();
+  var pass=document.getElementById('lPass').value;
+  await deliveryLoginRequest(email,pass);
+}
+
+// Shared login helper — gets a delivery token from the server.
+async function deliveryLoginRequest(email,pass){
+  try{
+    var res=await fetch(API_BASE+'/api/delivery/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:email,password:pass})
+    });
+    var data=await res.json();
+    if(data.success){
+      saveToken('delivery', data.token);
+      localStorage.setItem('deliveryAgentData', JSON.stringify({
+        agentId:data.agentId, name:data.name||email.split('@')[0], email:email, role:'delivery'
+      }));
+      toast('Welcome, '+(data.name||'')+'! 🛵');
+      setTimeout(function(){window.location.href='delivery-login.html';},900);
+    } else {
+      showErr('login-err', data.message||'Invalid email or password.');
+    }
+  }catch(err){
+    showErr('login-err','⚠️ Cannot reach server. Is it running? (node server.js)');
+  }
+}
+
+// Reset password
+var resetCode='',resetEmail='';
+function openReset(){document.getElementById('resetOv').classList.add('show');document.getElementById('rs1').classList.add('show');document.getElementById('rs2').classList.remove('show');}
+function closeReset(){document.getElementById('resetOv').classList.remove('show');}
+function sendCode(){
+  // A real reset needs a backend email+update route (future step).
+  // For now we open an email to support so nothing is faked.
+  var email=document.getElementById('rEmail').value.trim().toLowerCase();
+  if(!email){toast('Please enter your email.','bad');return;}
+  var sub=encodeURIComponent('Food Bridge - Delivery Agent Password Reset');
+  var body=encodeURIComponent('Hi, I forgot my delivery agent password.\n\nMy account email: '+email+'\n\nPlease help me reset it.');
+  window.open('mailto:laxtline@gmail.com?subject='+sub+'&body='+body);
+  toast('Reset request opened in your email app 📧');
+  closeReset();
+}
+function doReset(){
+  if(document.getElementById('rCode').value.trim()!==resetCode){toast('Wrong code!','bad');return;}
+  var np=document.getElementById('rNew').value;
+  var cp=document.getElementById('rConfirm').value;
+  if(np.length<6){toast('Min 6 characters','bad');return;}
+  if(np!==cp){toast('Passwords do not match!','bad');return;}
+  var agents=JSON.parse(localStorage.getItem('deliveryAgents')||'[]');
+  var idx=agents.findIndex(function(a){return a.email===resetEmail;});
+  if(idx!==-1){agents[idx].password=np;localStorage.setItem('deliveryAgents',JSON.stringify(agents));}
+  toast('Password reset! Please login.');
+  closeReset();
+  switchTab('login',document.querySelectorAll('.tab')[1]);
+}
+</script>
+</body>
+</html>

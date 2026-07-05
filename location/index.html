@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Location - Food Bridge | Crumbs to Care</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--green:#06C167;--dg:#048a48}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Poppins',sans-serif;color:#2d2d2d;background:#fff}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 40px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08);position:sticky;top:0;z-index:100}
+  .logo{display:flex;align-items:center}
+  .brand-logo{height:34px;width:auto;display:block}
+  nav a{text-decoration:none;color:#555;font-weight:500;margin-left:18px;font-size:.9rem;transition:.2s}
+  nav a.active,nav a:hover{color:var(--green)}
+  .nav-cta{background:var(--green);color:#fff!important;padding:8px 18px;border-radius:9px;font-weight:700!important}
+
+  .hero{text-align:center;padding:70px 24px 50px;background:linear-gradient(135deg,#0a1a0a,#1a3a1a,#0d2a0d)}
+  .hero h1{color:#fff;font-size:clamp(1.8rem,4vw,2.6rem);font-weight:900}
+  .hero h1 span{color:var(--green)}
+  .hero p{color:rgba(255,255,255,.7);margin-top:10px}
+
+  .wrap{max-width:1000px;margin:60px auto;padding:0 24px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+  .info .tag{display:inline-block;background:rgba(6,193,103,.1);color:var(--green);padding:6px 16px;border-radius:30px;font-size:.78rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:16px}
+  .info h2{font-size:1.7rem;font-weight:800;margin-bottom:14px}
+  .info .row{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;color:#555;line-height:1.6}
+  .info .row .ic{font-size:1.3rem}
+  .info a.maplink{display:inline-flex;align-items:center;gap:8px;background:var(--green);color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:700;font-size:.9rem;margin-top:10px;transition:.2s}
+  .info a.maplink:hover{background:var(--dg)}
+  .map-frame{border-radius:18px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.15);height:360px}
+  .map-frame iframe{width:100%;height:100%;border:0}
+
+  footer{background:#0a0a0a;padding:36px 24px;text-align:center}
+  footer .flogo{font-size:1.3rem;font-weight:900;color:#fff}
+  footer .flogo b{color:var(--green)}
+  footer p{color:#666;font-size:.82rem;margin-top:8px}
+  footer a{color:var(--green);text-decoration:none}
+
+  @media(max-width:780px){nav{display:none}.wrap{grid-template-columns:1fr}header{padding:14px 20px}}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html" class="logo"><img src="../images/logo.png" alt="Food Bridge" class="brand-logo"></a>
+  <nav>
+    <a href="../index.html">Home</a>
+    <a href="../about.html">About</a>
+    <a href="../crumbs-to-care.html">Crumbs to Care</a>
+    <a href="../contact.html">Contact</a>
+    <a href="index.html" class="active">Location</a>
+    <a href="../fooddonate.html" class="nav-cta">🍱 Donate Now</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <h1>Find <span>Crumbs to Care</span></h1>
+  <p>Drop off donations or visit us — we're here to help feed every child</p>
+</div>
+
+<div class="wrap">
+  <div class="info">
+    <div class="tag">Our Location</div>
+    <h2>Crumbs to Care</h2>
+    <div class="row"><span class="ic">📍</span><span><b>Address:</b><br>Crumbs to Care, KIIT Campus 15, School of Computer Engineering, Kalinga Institute of Industrial Technology (KIIT) University, Campus 15 Rd, Chandaka Industrial Estate, Patia, Bhubaneswar, Odisha 751024, India</span></div>
+    <div class="row"><span class="ic">📞</span><span><b>Phone:</b> <a href="tel:+919938649590" style="color:var(--green);text-decoration:none">+91 9938649590</a></span></div>
+    <div class="row"><span class="ic">📧</span><span><b>Email:</b> <a href="mailto:laxtline@gmail.com" style="color:var(--green);text-decoration:none">laxtline@gmail.com</a></span></div>
+    <div class="row"><span class="ic">🕒</span><span><b>Pickup Service:</b> Free door-to-door collection, all days</span></div>
+    <a class="maplink" href="https://maps.app.goo.gl/KzDkNZe1wDB2k1w48" target="_blank">🗺️ Open in Google Maps</a>
+  </div>
+  <div class="map-frame">
+    <iframe src="https://maps.google.com/maps?q=KIIT+University+Campus+15+School+of+Computer+Engineering+Patia+Bhubaneswar+Odisha+751024&z=16&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Crumbs to Care location map"></iframe>
+  </div>
+</div>
+
+<footer>
+  <span class="flogo">Food<b>Bridge</b></span>
+  <p>Powered by Crumbs to Care © 2026 &nbsp;•&nbsp; Bhubaneswar, Odisha &nbsp;•&nbsp; <a href="https://maps.app.goo.gl/KzDkNZe1wDB2k1w48" target="_blank">📍 View on Maps</a></p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About - Food Bridge | Crumbs to Care</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --green: #06C167; --dg:#048a48; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html{scroll-behavior:smooth}
+  body { font-family: 'Poppins', sans-serif; background: #fff; color:#2d2d2d; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 40px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.08); position:sticky; top:0; z-index:100; }
+  .logo{display:flex;align-items:center}
+  .brand-logo{height:34px;width:auto;display:block}
+  nav a { text-decoration: none; color: #555; font-weight: 500; margin-left: 18px; font-size:.9rem; transition:.2s; }
+  nav a.active, nav a:hover { color: var(--green); }
+  .nav-cta{background:var(--green);color:#fff!important;padding:8px 18px;border-radius:9px;font-weight:700!important}
+  .nav-cta:hover{background:var(--dg)!important}
+
+  /* HERO */
+  .hero { text-align: center; padding: 80px 24px 70px; background:linear-gradient(135deg,#0a1a0a,#1a3a1a,#0d2a0d); position:relative; overflow:hidden; }
+  .hero::before{content:'';position:absolute;inset:0;background:url('https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=1400&q=70&auto=format&fit=crop') center/cover;opacity:.12}
+  .hero-inner{position:relative;z-index:1;max-width:820px;margin:0 auto}
+  .hero img.org-logo{width:120px;height:120px;border-radius:50%;background:#fff;box-shadow:0 8px 32px rgba(6,193,103,.35);margin-bottom:24px}
+  .hero h1 { font-size: clamp(1.9rem,4.5vw,2.8rem); font-weight: 900; color:#fff; line-height:1.2; letter-spacing:-.5px; }
+  .hero h1 span{color:var(--green)}
+  .hero .subhead { margin-top:14px; font-size:1.05rem; font-weight:600; color:var(--green); letter-spacing:2px; text-transform:uppercase; }
+  .hero .msg { margin:22px auto 0; max-width:620px; color:rgba(255,255,255,.75); line-height:1.8; font-size:.98rem; }
+
+  /* ABOUT */
+  .about-section { max-width: 860px; margin: 70px auto 0; padding: 0 30px; text-align: center; }
+  .sec-tag{display:inline-block;background:rgba(6,193,103,.1);color:var(--green);padding:6px 16px;border-radius:30px;font-size:.78rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:16px}
+  .about-section h2 { font-size: 1.8rem; font-weight: 800; margin-bottom: 18px; }
+  .about-section p { color: #555; font-size: 1rem; line-height: 1.9; }
+
+  /* MISSION */
+  .mission-band{background:#f7f9f7;margin-top:70px;padding:70px 24px;text-align:center}
+  .mission-band .inner{max-width:780px;margin:0 auto}
+  .mission-band h2{font-size:1.8rem;font-weight:800;margin-bottom:16px}
+  .mission-band h2 span{color:var(--green)}
+  .mission-band p{color:#555;line-height:1.9;font-size:1.02rem}
+
+  /* KEY FEATURES */
+  .features{max-width:1000px;margin:70px auto;padding:0 24px}
+  .features .sec-hdr{text-align:center;margin-bottom:46px}
+  .features h2{font-size:1.8rem;font-weight:800}
+  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .feat-card{background:#fff;border:2px solid #eee;border-radius:16px;padding:30px 22px;text-align:center;transition:.3s}
+  .feat-card:hover{border-color:var(--green);transform:translateY(-5px);box-shadow:0 12px 30px rgba(6,193,103,.12)}
+  .feat-card .fi{font-size:2.4rem;margin-bottom:14px}
+  .feat-card h3{font-size:1rem;font-weight:700}
+
+  /* MOVED SECTIONS (Problem, How It Works, Our Works, Future) */
+  .about-block{max-width:1000px;margin:70px auto;padding:0 24px}
+  .about-block.band{max-width:100%;background:#f7f9f7;padding:60px 24px;margin:70px 0}
+  .about-block.band .sec-hdr,.about-block.band .steps,.about-block.band .flow-list{max-width:1000px;margin-left:auto;margin-right:auto}
+  .about-block .sec-hdr{text-align:center;margin-bottom:40px}
+  .about-block h2{font-size:1.8rem;font-weight:800}
+  .about-block h2 span{color:var(--green)}
+  .block-lead{max-width:760px;margin:0 auto 36px;text-align:center;color:#555;line-height:1.9}
+  .prob-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .prob-box{background:#fff;border:2px solid #eee;border-radius:16px;padding:24px;transition:.3s}
+  .prob-box:hover{border-color:var(--green);transform:translateY(-4px);box-shadow:0 12px 30px rgba(6,193,103,.1)}
+  .prob-box .pi{font-size:2rem;margin-bottom:10px}
+  .prob-box h4{font-size:1rem;font-weight:700;margin-bottom:6px}
+  .prob-box p{color:#666;font-size:.88rem;line-height:1.6}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+  .step{text-align:center}
+  .step-num{width:60px;height:60px;background:var(--green);color:#fff;border-radius:50%;font-size:1.3rem;font-weight:900;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 8px 20px rgba(6,193,103,.3)}
+  .step h4{font-size:.95rem;font-weight:700;margin-bottom:6px}
+  .step p{font-size:.82rem;color:#666;line-height:1.6}
+  .gal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .gal-item{height:200px;border-radius:14px;overflow:hidden}
+  .gal-item img{width:100%;height:100%;object-fit:cover;transition:.4s;background:#e8f5e9}
+  .gal-item:hover img{transform:scale(1.06)}
+  .flow-list{list-style:none;max-width:620px;margin:0 auto}
+  .flow-list li{background:#fff;border-left:4px solid var(--green);border-radius:10px;padding:14px 20px;margin-bottom:12px;color:#444;font-size:.95rem;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+
+  /* LOCATION */
+  .location-section { max-width: 720px; margin: 0 auto 80px; padding: 0 24px; text-align: center; }
+  .location-section h3 { font-weight: 800; margin-bottom: 18px; font-size:1.4rem; }
+  .map-card a{display:flex;flex-direction:column;align-items:center;justify-content:center;height:250px;text-decoration:none;background:linear-gradient(135deg,#e8f5e9,#c8e6c9);border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.1)}
+
+  footer{background:#0a0a0a;padding:40px 24px;text-align:center}
+  footer .flogo{font-size:1.3rem;font-weight:900;color:#fff}
+  footer .flogo b{color:var(--green)}
+  footer p{color:#666;font-size:.82rem;margin-top:10px}
+  footer a{color:var(--green);text-decoration:none}
+
+  @media(max-width:780px){ nav{display:none} .feat-grid{grid-template-columns:1fr 1fr} .steps{grid-template-columns:1fr 1fr} .gal-grid{grid-template-columns:1fr 1fr} }
+  @media(max-width:520px){ .feat-grid{grid-template-columns:1fr} .prob-grid{grid-template-columns:1fr} header{padding:14px 20px} }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo"><img src="images/logo.png" alt="Food Bridge" class="brand-logo"></a>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="about.html" class="active">About</a>
+    <a href="crumbs-to-care.html">Crumbs to Care</a>
+    <a href="contact.html">Contact</a>
+    <a href="location/index.html">Location</a>
+    <a href="profile.html">My Donations</a>
+    <a href="fooddonate.html" class="nav-cta">🍱 Donate Now</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <img class="org-logo" src="images/Crumbs_to_Care.webp" alt="Crumbs to Care logo">
+    <h1>Transforming Food Waste into <span>Hope</span> for Orphan Children</h1>
+    <div class="subhead">Rescue • Nourish • Care</div>
+    <p class="msg">We connect surplus food from restaurants, events, and households to orphan children who need it the most. Every meal saved helps feed a hungry child and brings hope to their lives.</p>
+  </div>
+</div>
+
+<!-- ABOUT US -->
+<div class="about-section">
+  <div class="sec-tag">About Us</div>
+  <h2>Who We Are</h2>
+  <p>Crumbs to Care is a dedicated organization working to reduce food waste and support orphan children by connecting surplus food with those who need it the most.</p>
+</div>
+
+<!-- MISSION -->
+<div class="mission-band">
+  <div class="inner">
+    <div class="sec-tag">Our Mission</div>
+    <h2>No Food <span>Wasted</span>, No Child <span>Hungry</span></h2>
+    <p>Our mission is to ensure that no food goes to waste while no child goes hungry. We aim to build a bridge between food donors and orphanages through a simple, fast, and reliable system.</p>
+  </div>
+</div>
+
+<!-- KEY FEATURES -->
+<div class="features">
+  <div class="sec-hdr">
+    <div class="sec-tag">Key Features</div>
+    <h2>Why Crumbs to Care</h2>
+  </div>
+  <div class="feat-grid">
+    <div class="feat-card"><div class="fi">🚚</div><h3>Free Pickup Service for All Donations</h3></div>
+    <div class="feat-card"><div class="fi">🧒</div><h3>Focused on Feeding Orphan Children</h3></div>
+    <div class="feat-card"><div class="fi">♻️</div><h3>Actively Reduces Food Waste</h3></div>
+    <div class="feat-card"><div class="fi">🚪</div><h3>Door-to-Door Collection Service</h3></div>
+    <div class="feat-card"><div class="fi">💚</div><h3>100% Free Service for All Donors</h3></div>
+    <div class="feat-card"><div class="fi">⚡</div><h3>Simple, Fast &amp; Reliable System</h3></div>
+  </div>
+</div>
+
+<!-- THE PROBLEM (moved here from Home page) -->
+<div class="about-block">
+  <div class="sec-hdr">
+    <div class="sec-tag">The Problem</div>
+    <h2>Why We <span>Built</span> This</h2>
+  </div>
+  <p class="block-lead">At marriages, events &amp; offices — people invite X guests but only Y attend. X is always greater than Y. Surplus food goes to waste while millions of people, especially orphan children, go hungry every single day.</p>
+  <div class="prob-grid">
+    <div class="prob-box"><div class="pi">😩</div><h4>Existing System is Broken</h4><p>Donors had to personally visit organizations and call multiple NGOs — time-consuming and exhausting.</p></div>
+    <div class="prob-box"><div class="pi">🚀</div><h4>Our Solution</h4><p>A seamless platform connecting donors, admin, and delivery agents — food collected and delivered within hours.</p></div>
+    <div class="prob-box"><div class="pi">🤝</div><h4>Community Outcomes</h4><p>Decreases hunger, stops food waste, and helps NGOs, charities and needy children directly.</p></div>
+    <div class="prob-box"><div class="pi">📱</div><h4>Mobile Friendly</h4><p>Works on all devices — donate food from your phone in under 2 minutes, from anywhere.</p></div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS (moved here from Home page) -->
+<div class="about-block band">
+  <div class="sec-hdr">
+    <div class="sec-tag">How It Works</div>
+    <h2>Simple. Fast. Impactful.</h2>
+  </div>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><h4>User Donates Food</h4><p>Fill the form with food name, type, quantity and pickup address.</p></div>
+    <div class="step"><div class="step-num">2</div><h4>Team Collects Food</h4><p>Admin reviews the request and assigns a delivery agent for pickup.</p></div>
+    <div class="step"><div class="step-num">3</div><h4>Agent Delivers</h4><p>Delivery agent collects the food and delivers it to the orphanage.</p></div>
+    <div class="step"><div class="step-num">4</div><h4>Children Fed</h4><p>Fresh food reaches hungry orphan children — nothing goes to waste.</p></div>
+  </div>
+</div>
+
+<!-- OUR WORKS (moved here from Home page) -->
+<div class="about-block">
+  <div class="sec-hdr">
+    <div class="sec-tag">Our Works</div>
+    <h2>Look What We Can Do <span>Together</span></h2>
+  </div>
+  <div class="gal-grid">
+    <div class="gal-item"><img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=900&q=85&auto=format&fit=crop" alt="Rescued food" onerror="this.style.background='#06C167'"></div>
+    <div class="gal-item"><img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=500&q=85&auto=format&fit=crop" alt="Children being fed" onerror="this.style.background='#048a48'"></div>
+    <div class="gal-item"><img src="https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=500&q=85&auto=format&fit=crop" alt="Volunteers" onerror="this.style.background='#06C167'"></div>
+    <div class="gal-item"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?w=500&q=85&auto=format&fit=crop" alt="Community meal" onerror="this.style.background='#048a48'"></div>
+  </div>
+</div>
+
+<!-- HOW THIS WEBSITE WORKS (simple explanation) -->
+<div class="about-block band">
+  <div class="sec-hdr">
+    <div class="sec-tag">Behind the Scenes</div>
+    <h2>How This <span>Website</span> Works</h2>
+  </div>
+  <ul class="flow-list">
+    <li><b>Users</b> donate food through a simple online form.</li>
+    <li><b>Admin</b> manages and approves the donation requests.</li>
+    <li><b>Delivery agents</b> handle the pickup and delivery.</li>
+    <li>Food finally reaches <b>orphan children</b> who need it most.</li>
+  </ul>
+</div>
+
+<!-- FUTURE ENHANCEMENTS (moved here from Home page) -->
+<div class="about-block">
+  <div class="sec-hdr">
+    <div class="sec-tag">Future Enhancements</div>
+    <h2>What's <span>Coming Next</span></h2>
+  </div>
+  <div class="prob-grid">
+    <div class="prob-box"><div class="pi">📱</div><h4>Mobile App Development</h4><p>A dedicated app for even faster and easier food donations.</p></div>
+    <div class="prob-box"><div class="pi">📍</div><h4>GPS Live Tracking</h4><p>Track your delivery agent in real-time on a map, like Zomato.</p></div>
+    <div class="prob-box"><div class="pi">🌆</div><h4>More Cities Coverage</h4><p>Expanding our free service to many more cities across India.</p></div>
+  </div>
+</div>
+
+<!-- LOCATION -->
+<div class="location-section">
+  <h3>Our Location</h3>
+  <div class="map-card">
+    <a href="https://maps.app.goo.gl/KzDkNZe1wDB2k1w48" target="_blank">
+      <div style="font-size:3rem;margin-bottom:12px;">📍</div>
+      <div style="font-size:1.1rem;font-weight:800;color:#1a1a1a;margin-bottom:6px;">Crumbs to Care</div>
+      <div style="font-size:0.88rem;color:#555;margin-bottom:16px;">Bhubaneswar, Odisha</div>
+      <div style="background:#06C167;color:#fff;padding:10px 24px;border-radius:8px;font-weight:700;font-size:0.85rem;">🗺️ Open in Google Maps</div>
+    </a>
+  </div>
+  <p style="margin-top:14px"><a href="location/index.html" style="color:var(--green);text-decoration:none;font-weight:600;font-size:.9rem">View full location details →</a></p>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <span class="flogo">Food<b>Bridge</b></span>
+  <p>Powered by Crumbs to Care © 2026 &nbsp;•&nbsp; Bhubaneswar, Odisha &nbsp;•&nbsp; <a href="https://maps.app.goo.gl/KzDkNZe1wDB2k1w48" target="_blank">📍 View on Maps</a></p>
+</footer>
+
+<script>
+// Role-based nav update
+(function(){
+  var isAdmin = localStorage.getItem('adminLogged');
+  var isDel = localStorage.getItem('deliveryPerson');
+  var isUser = localStorage.getItem('loggedUser');
+  document.addEventListener('DOMContentLoaded', function(){
+    var nav = document.querySelector('nav');
+    if(!nav) return;
+    if(isAdmin){
+      var db = document.createElement('a');
+      db.href='admin-dashboard.html';
+      db.setAttribute('style','background:#111;color:#fff;padding:7px 14px;border-radius:8px;font-weight:700;font-size:.8rem;text-decoration:none;');
+      db.textContent='⚙️ Dashboard';
+      nav.appendChild(db);
+      var lo=document.createElement('a');
+      lo.href='#'; lo.setAttribute('style','color:#e53935;font-size:.8rem;font-weight:600;text-decoration:none;padding:7px 10px;');
+      lo.textContent='Logout';
+      lo.onclick=function(e){e.preventDefault();localStorage.removeItem('adminLogged');location.href='index.html';};
+      nav.appendChild(lo);
+    } else if(isDel){
+      var db=document.createElement('a');
+      db.href='delivery-login.html';
+      db.setAttribute('style','background:#FF6B00;color:#fff;padding:7px 14px;border-radius:8px;font-weight:700;font-size:.8rem;text-decoration:none;');
+      db.textContent='🛵 My Dashboard';
+      nav.appendChild(db);
+      var lo=document.createElement('a');
+      lo.href='#'; lo.setAttribute('style','color:#e53935;font-size:.8rem;font-weight:600;text-decoration:none;padding:7px 10px;');
+      lo.textContent='Logout';
+      lo.onclick=function(e){e.preventDefault();localStorage.removeItem('deliveryPerson');location.href='index.html';};
+      nav.appendChild(lo);
+    } else if(isUser){
+      var u=JSON.parse(isUser);
+      var lo=document.createElement('a');
+      lo.href='#'; lo.setAttribute('style','color:#e53935;font-size:.8rem;font-weight:600;text-decoration:none;padding:7px 10px;');
+      lo.textContent='Logout';
+      lo.onclick=function(e){e.preventDefault();localStorage.removeItem('loggedUser');location.href='index.html';};
+      nav.appendChild(lo);
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
