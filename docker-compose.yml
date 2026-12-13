@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-devonly}
+      DB_NAME: fooddonate
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      retries: 10
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-devonly}
+      MYSQL_DATABASE: fooddonate
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./database.sql:/docker-entrypoint-initdb.d/01.sql
+      - ./database-phase2.sql:/docker-entrypoint-initdb.d/02.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pdevonly"]
+      interval: 5s
+      retries: 30
+volumes:
+  dbdata:
