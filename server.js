@@ -26,7 +26,7 @@ const rateLimit = require('express-rate-limit'); // Blocks too-many-requests att
 const app = express();
 
 // ---- SAFETY MIDDLEWARE ----
-app.use(helmet());                        // Secure headers on every response
+app.use(helmet({ contentSecurityPolicy: false }));                        // Secure headers on every response
 app.use(express.json({ limit: '100kb' })); // Read JSON body, cap size to stop huge payloads
 
 // CORS: only allow the website addresses listed in .env (comma separated).
