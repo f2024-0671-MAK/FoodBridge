@@ -5,22 +5,67 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
-      - name: Build app and wait for MySQL and app health checks
-        run: docker compose up -d --build --wait --wait-timeout 180 > /dev/null 2>&1
-
-      - name: Test signup
-        shell: bash
+      - name: Validate JavaScript and Compose
         run: |
-          curl -fs --max-time 15 http://localhost:3000/api/signup \
-            -H 'Content-Type: application/json' \
-            -d '{"name":"CI","email":"ci@test.com","password":"secret123"}' |
-            jq -e '.success == true' > /dev/null 2>&1
+          for file in server.js js/config.js *.mjs; do
+            node --check "$file" > /dev/null 2>&1
+          done
+          docker compose config --quiet > /dev/null 2>&1
+
+      - name: Check production dependencies for high or critical advisories
+        run: npm audit --omit=dev --audit-level=high > /dev/null 2>&1
+
+      - name: Build and wait for MySQL and FoodBridge
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          docker compose up -d --build --wait --wait-timeout 180 > /dev/null 2>&1
+
+      - name: Test registration, login, permissions and donation delivery
+        run: node --test test-api.mjs > /dev/null 2>&1
+
+      - name: Remove the isolated CI stack
+        if: always()
+        run: docker compose down --volumes > /dev/null 2>&1
+
+  release:
+    name: Release demo revision
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/ci' && github.repository == 'f2024-0671-MAK/FoodBridge' && github.actor == 'Sidrah-Naz'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Package the tested source and record the Git tree
+        id: package
+        run: |
+          git archive --format=zip -o foodbridge.zip "$GITHUB_SHA"
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: foodbridge-${{ github.sha }}-${{ steps.package.outputs.tree }}
+          path: foodbridge.zip
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Identify the tested revision for the demo host
+        run: |
+          echo "Eligible for pull-based deployment: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Verify the running revision at /api/ready on the demo host." >> "$GITHUB_STEP_SUMMARY"
