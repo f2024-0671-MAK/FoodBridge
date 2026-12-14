@@ -1,0 +1,26 @@
+name: ci
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build app and wait for MySQL and app health checks
+        run: docker compose up -d --build --wait --wait-timeout 180 > /dev/null 2>&1
+
+      - name: Test signup
+        shell: bash
+        run: |
+          curl -fs --max-time 15 http://localhost:3000/api/signup \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"CI","email":"ci@test.com","password":"secret123"}' |
+            jq -e '.success == true' > /dev/null 2>&1
