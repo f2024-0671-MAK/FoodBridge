@@ -55,8 +55,8 @@ async function refresh() {
   try {
     const [ready, metrics] = await Promise.all([fetch('/api/ready',options),fetch('/metrics',options)]);
     const info = await ready.json();
-    const data = Object.fromEntries((await metrics.text()).split('
-').filter(s=>s.startsWith('foodbridge_')).map(s=>s.split(' ')));
+    const data = Object.fromEntries((await metrics.text()).split('\n')
+      .filter(s => s.startsWith('foodbridge_')).map(s => s.split(' ')));
     const seconds = Number(data.foodbridge_uptime_seconds);
     if (!metrics.ok || !Number.isFinite(seconds)) throw Error('Metrics unavailable');
     el('revision').textContent = info.revision;
