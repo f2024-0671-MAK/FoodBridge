@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoodBridge | Service status</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f6f8f5;color:#142d25;font:16px/1.5 system-ui,sans-serif}
+main {width:min(900px,91%);margin:0 auto 4rem}
+nav,header,footer,.row {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+nav {padding:1.55rem 0;border-bottom:1px solid #d5dfd8}
+strong {font-size:1.35rem;letter-spacing:-.055em}
+strong span,a {color:#00774a}
+a {font-weight:600;text-underline-offset:4px}
+header {margin:3rem 0 1.5rem}
+h1 {font-size:clamp(2rem,5vw,3rem);line-height:1.12;letter-spacing:-.05em;margin:0}
+#signal {background:#e6ebe8;font-size:.93rem;font-weight:650;border-radius:3rem;padding:.55rem 1rem}
+#signal::before {content:'';display:inline-block;width:.65rem;height:.65rem;border-radius:50%;background:currentColor;margin-right:.5rem}
+#signal.good {color:#00623c;background:#d6f5df}
+#signal.bad {color:#9b301c;background:#ffe1d7}
+section {background:#fff;border:1px solid #d9e2dc;border-radius:18px;padding:0 1.55rem}
+.row {padding:1.25rem 0}
+.row+.row {border-top:1px solid #e3ebe6}
+code {font-size:.97rem;overflow-wrap:anywhere}
+.stats {display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:1.2rem 0}
+.stats div {padding:1.3rem 1.5rem;border-radius:16px;background:#103c31;color:#cceddf}
+.stats b {display:block;font-size:1.8rem;font-variant-numeric:tabular-nums;color:white;letter-spacing:-.025em;margin-top:.5rem}
+p,footer {font-size:.9rem;color:#4c645b}
+footer {margin-top:2.25rem;border-top:1px solid #d5dfd8;padding-top:1.25rem}
+@media(max-width:640px){.stats{grid-template-columns:1fr;gap:.65rem}.stats div{display:flex;justify-content:space-between;align-items:center}.stats b{font-size:1.25rem;margin:0}header{margin-top:2rem}}
+</style>
+</head>
+<body>
+<main>
+<nav><strong>Food<span>Bridge</span></strong><a href="/">Open application &#8599;</a></nav>
+<header><h1>Service status</h1><span id="signal" role="status">Checking</span></header>
+<section aria-label="Deployment">
+<div class="row"><span>Running revision</span><code id="revision">–</code></div>
+<div class="row"><span>Database schema</span><b id="database">Checking</b></div>
+<div class="row"><span>Last check</span><time id="checked">–</time></div>
+</section>
+<div class="stats">
+<div>Uptime<b id="uptime">–</b></div>
+<div>HTTP requests<b id="requests">–</b></div>
+<div>Server errors (5xx)<b id="errors">–</b></div>
+</div>
+<p>Checks every 10 seconds. Totals include these checks and reset when the application restarts.</p>
+<footer><a href="/api/ready">Readiness data</a><a href="/metrics">Raw metrics</a><a href="https://github.com/f2024-0671-MAK/FoodBridge/actions">GitHub Actions &#8599;</a></footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+async function refresh() {
+  const options = {cache:'no-store',signal:AbortSignal.timeout(5000)};
+  try {
+    const [ready, metrics] = await Promise.all([fetch('/api/ready',options),fetch('/metrics',options)]);
+    const info = await ready.json();
+    const data = Object.fromEntries((await metrics.text()).split('
+').filter(s=>s.startsWith('foodbridge_')).map(s=>s.split(' ')));
+    const seconds = Number(data.foodbridge_uptime_seconds);
+    if (!metrics.ok || !Number.isFinite(seconds)) throw Error('Metrics unavailable');
+    el('revision').textContent = info.revision;
+    el('database').textContent = info.success ? 'Ready' : 'Unavailable';
+    el('signal').textContent = info.success ? 'Operational' : 'Database unavailable';
+    el('signal').className = info.success ? 'good' : 'bad';
+    el('uptime').textContent = Math.floor(seconds/3600)+'h '+Math.floor(seconds/60)%60+'m '+seconds%60+'s';
+    el('requests').textContent = data.foodbridge_http_requests_total;
+    el('errors').textContent = data.foodbridge_http_5xx_total;
+  } catch {
+    el('signal').textContent = 'Check failed';
+    el('signal').className = 'bad';
+    for (const key of ['database','revision','uptime','requests','errors']) el(key).textContent = '–';
+  } finally {
+    el('checked').textContent = new Date().toLocaleTimeString();
+    setTimeout(refresh, 10000);
+  }
+}
+refresh();
+</script>
+</body>
+</html>
