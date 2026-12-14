@@ -12,6 +12,8 @@ door-to-door pickup and delivery network.
 
 **Rescue • Nourish • Care**
 
+[CI runs on feature/ci](https://github.com/f2024-0671-MAK/FoodBridge/actions?query=branch%3Afeature%2Fci)
+
 ![Node.js](https://img.shields.io/badge/Node.js-Express-3C873A?logo=node.js&logoColor=white)
 ![MySQL](https://img.shields.io/badge/Database-MySQL-4479A1?logo=mysql&logoColor=white)
 ![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white)
@@ -196,6 +198,87 @@ Food-Bridge/
 - **Secrets in `.env`** only, kept out of Git via `.gitignore`.
 
 ---
+
+## CI/CD pipeline
+
+The Windows demo uses pull-based deployment. GitHub runs the tests and publishes a
+versioned source package. A separate process on the laptop pulls the approved
+revision and starts the site. A green run alone does not confirm that the laptop is online.
+
+```mermaid
+flowchart LR
+    A[Push or PR] --> B[Syntax and npm audit]
+    B --> C[Compose with Node and MySQL]
+    C --> D[12 API and site tests]
+    D --> E{Trusted push?}
+    E -->|Yes| F[Versioned source ZIP]
+    F --> G[Local revision check]
+    G --> H[Candidate on 3101]
+    H --> I[Live site on 3000]
+    I -->|Readiness fails| J[Restore previous release]
+```
+
+### Test a change
+
+Run these commands on a machine with Docker Compose v2, Git and Node 22 or newer.
+Use an isolated test stack because the tests create synthetic records. If another
+site is running on port 3000, stop it first.
+
+```sh
+docker compose -p foodbridge-check up -d --build --wait --wait-timeout 180
+node --test test-api.mjs
+docker compose -p foodbridge-check down
+```
+
+The suite checks the home page, assets, readiness, metrics, signup, login,
+access controls, donations, courier assignment, pickup, delivery and contact.
+Actions rejects high or critical production dependency findings. Detailed
+output stays out of the public run. Reproduce failures locally for diagnostics.
+
+### Run the Windows classroom demo
+
+Use a reviewed checkout of this branch with Git for Windows, Node 24 and
+XAMPP's MariaDB binaries. The default paths are `E:/xampp/mysql` and
+`E:/DevOps/demo`. Override them with `DEMO_MYSQL` and `DEMO_HOME` if needed.
+Keep the demo directory outside the repository. Ports 3000, 3101 and 33306
+must be free. The script uses an isolated database, separate from XAMPP data.
+It initializes the two SQL files once. Later schema changes need a reviewed migration.
+
+```sh
+node deploy-demo.mjs
+```
+
+Keep the terminal open. The controller checks the branch every 75 seconds.
+Only a successful push run on `f2024-0671-MAK/FoodBridge@feature/ci` triggered
+by `Sidrah-Naz` is eligible. The commit must also be signed, verified by GitHub
+and attributed to that user. Use GitHub's signed web commits for the demo.
+The release job uploads a ZIP named with the commit and Git tree for 14 days.
+The host clones the matching public source and checks both IDs instead of
+storing GitHub credentials. It installs locked production dependencies with
+install scripts disabled. No inbound tunnel, runner registration or repository
+secrets are needed. Only run the controller while you trust that publisher.
+
+The candidate must pass both the home page check and a database schema check
+before replacing the old process. A failed switch restores the previous app.
+The site is local to the laptop. Use synthetic data. The Windows demo uses
+Node and MariaDB, while CI uses the Dockerfile and MySQL 8.4 in Compose.
+Admin credentials are not bundled. This is a classroom environment.
+
+| Local URL | Check |
+|---|---|
+| [Home](http://localhost:3000/) | Running app |
+| [Readiness](http://localhost:3000/api/ready) | Database and exact deployed revision |
+| [Metrics](http://localhost:3000/metrics) | Request count, HTTP 5xx count and uptime |
+
+### Recovery and verification
+
+Compare the revision from readiness with the commit on GitHub. Stop the
+controller with Ctrl+C or create an empty `stop.request` file in the demo
+directory. Use `node deploy-demo.mjs --offline` to serve the last local release.
+Use `node deploy-demo.mjs --rollback` to restore the previous version and pause
+updates. These commands require a saved release. Rollback affects application
+code only. It keeps the database. Publish a corrected commit before resuming
+online mode. Rotate the local demo session by restarting and signing in again.
 
 ## 🗺️ Roadmap
 
