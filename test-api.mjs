@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { Script } from 'node:vm';
 
 const base = 'http://127.0.0.1:' + Number(process.env.TEST_PORT || 3000);
 const key = randomUUID();
@@ -32,6 +33,11 @@ test('home page, static assets, health, schema and metrics', async () => {
   assert.equal((await api('ready')).database, 'ready');
   const metrics = await (await fetch(base + '/metrics')).text();
   assert.match(metrics, /foodbridge_http_requests_total [1-9]\d*/);
+  const dashboard = await fetch(base + '/status.html', { signal: AbortSignal.timeout(5000) });
+  assert.equal(dashboard.status, 200);
+  const script = (await dashboard.text()).match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(script, 'Missing status page script');
+  new Script(script[1], { filename: 'status.html' });
 });
 
 test('invalid registration is rejected', async () => {
