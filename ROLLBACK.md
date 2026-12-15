@@ -19,13 +19,13 @@ a=$(docker inspect -f '{{.Image}}' "$(team ps -q app)")
 echo "$a"
 ~~~
 
-2. Create and deploy the disposable B image. Confirm /ci-candidate.txt returns candidate. Start monitoring and wait for the foodbridge target to show UP at http://127.0.0.1:9090/targets.
+2. Create and deploy the disposable B image. Confirm /ci-candidate.html returns candidate. Start monitoring and wait for the foodbridge target to show UP at http://127.0.0.1:9090/targets.
 
 ~~~bash
 base=$(docker inspect -f '{{.Config.Image}}' "$(team ps -q app)")
-printf 'FROM %s\nRUN echo candidate > /app/ci-candidate.txt\n' "$base" | docker build -t foodbridge:candidate -
+printf 'FROM %s\nRUN echo candidate > /app/ci-candidate.html\n' "$base" | docker build -t foodbridge:candidate -
 bash deploy.sh use foodbridge:candidate candidate
-curl -fsS http://127.0.0.1:3080/ci-candidate.txt
+curl -fsS http://127.0.0.1:3080/ci-candidate.html
 docker compose -f monitoring/docker-compose.yml up -d
 ~~~
 
