@@ -201,6 +201,14 @@ Food-Bridge/
 
 ## CI/CD pipeline
 
+### Unreleased changes · 15 December 2026
+
+- **CI failure logs.** Failed checks show the exit code and up to 80 filtered lines. Before cleanup, expand the diagnostics step for container health and the last 60 log lines per service. Filtering is best effort. Keep credentials out of test output.
+- **Rollback and alerts.** A fresh GitHub runner starts the tested image, repeats the API tests, then deploys a candidate page. It stops the app, waits for Prometheus to fire FoodBridgeDown and runs `bash deploy.sh rollback`. It checks the original image ID, page removal, database readiness, user count, alert clearance and Grafana health. A missing image exercises automatic fallback.
+- **Evidence.** See the [successful recovery timeline](https://github.com/f2024-0671-MAK/FoodBridge/actions/runs/49581445635) and [manual demo steps](ROLLBACK.md). The drill runs on an isolated host before CI turns green. It leaves the shared app untouched.
+
+### Windows demo
+
 The Windows demo uses pull-based deployment. GitHub runs the tests and publishes a
 versioned source package. A separate process on the laptop pulls the approved
 revision and starts the site. A green run alone does not confirm that the laptop is online.
@@ -210,7 +218,8 @@ flowchart LR
     A[Push or PR] --> B[Syntax and npm audit]
     B --> C[Compose with Node and MySQL]
     C --> D[12 API and site tests]
-    D --> E{Trusted push?}
+    D --> K[Fresh host tests and rollback drill]
+    K --> E{Trusted push?}
     E -->|Yes| F[Versioned source ZIP]
     F --> G[Local revision check]
     G --> H[Candidate on 3101]
