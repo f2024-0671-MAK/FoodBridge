@@ -1,0 +1,18 @@
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    networks: [foodbridge]
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["127.0.0.1:3001:3000"]
+    volumes:
+      - ./grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+    networks: [foodbridge]
+networks:
+  foodbridge:
+    external: true
+    name: foodbridge-team_default

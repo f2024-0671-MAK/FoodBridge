@@ -1,0 +1,14 @@
+groups:
+  - name: foodbridge
+    rules:
+      - alert: FoodBridgeDown
+        expr: up{job="foodbridge"} == 0
+        for: 15s
+        labels: {severity: critical}
+        annotations:
+          summary: "FoodBridge app is down"
+      - alert: FoodBridgeServerErrors
+        expr: increase(foodbridge_http_5xx_total[1m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "FoodBridge returned server errors"
