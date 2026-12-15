@@ -18,24 +18,28 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify error output, masking and exit codes
+        run: bash ci-checks.sh selftest
+
       - name: Validate JavaScript and Compose
         run: |
           bash -n deploy.sh
           for file in server.js js/config.js *.mjs; do
-            node --check "$file" > /dev/null 2>&1
+            bash ci-checks.sh run node --check "$file"
           done
-          docker compose config --quiet > /dev/null 2>&1
+          bash ci-checks.sh run docker compose config --quiet
 
       - name: Check production dependencies for high or critical advisories
-        run: npm audit --omit=dev --audit-level=high > /dev/null 2>&1
+        run: bash ci-checks.sh run npm audit --omit=dev --audit-level=high
 
       - name: Build and wait for MySQL and FoodBridge
         run: |
           export JWT_SECRET="$(openssl rand -hex 32)"
-          docker compose up -d --build --wait --wait-timeout 180 > /dev/null 2>&1
+          echo "::add-mask::$JWT_SECRET"
+          bash ci-checks.sh run docker compose up -d --build --wait --wait-timeout 180
 
       - name: Test registration, login, permissions and donation delivery
-        run: node --test test-api.mjs > /dev/null 2>&1
+        run: bash ci-checks.sh run node --test test-api.mjs
 
       - name: Save the image used by the running app
         shell: bash
@@ -52,9 +56,13 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+      - name: Show container status and filtered logs before cleanup
+        if: failure()
+        run: bash ci-checks.sh diagnostics
+
       - name: Remove the isolated CI stack
         if: always()
-        run: docker compose down --volumes > /dev/null 2>&1
+        run: bash ci-checks.sh run docker compose down --volumes
 
   portable:
     name: Deploy and test on a fresh host
@@ -70,9 +78,9 @@ jobs:
           name: image-${{ github.sha }}
           path: ${{ runner.temp }}
       - name: Load tested image
-        run: docker load -i "$RUNNER_TEMP/foodbridge.tar.gz" >/dev/null 2>&1
+        run: bash ci-checks.sh run docker load -i "$RUNNER_TEMP/foodbridge.tar.gz"
       - name: Start the separate team stack and verify its revision
-        run: bash deploy.sh use "foodbridge:$GITHUB_SHA" "$GITHUB_SHA" >/dev/null 2>&1
+        run: bash ci-checks.sh run bash deploy.sh use "foodbridge:$GITHUB_SHA" "$GITHUB_SHA"
       - name: Verify frontend routing on a different port
         run: |
           node <<'JS'
@@ -85,10 +93,23 @@ jobs:
           }
           JS
       - name: Repeat integration tests on the deployed image
-        run: TEST_PORT=3080 node --test test-api.mjs >/dev/null 2>&1
+        run: bash ci-checks.sh run env TEST_PORT=3080 node --test test-api.mjs
+      - name: Run monitored rollback drill
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci-checks.sh drill
+
+      - name: Show container status and filtered logs before cleanup
+        if: failure()
+        run: bash ci-checks.sh diagnostics
+
+      - name: Stop monitoring
+        if: always()
+        run: bash ci-checks.sh run docker compose -f monitoring/docker-compose.yml down
+
       - name: Stop test containers
         if: always()
-        run: bash deploy.sh down >/dev/null 2>&1
+        run: bash ci-checks.sh run bash deploy.sh down
 
   publish:
     needs: portable
