@@ -58,13 +58,13 @@ drill() {
   count=$(rows)
   (( count > 0 ))
   printf '## FoodBridge recovery drill\n\n| UTC | Verified event |\n|---|---|\n' >> "$GITHUB_STEP_SUMMARY"
-  record "A ready · ${a:7:12} · $count user rows"
-  printf 'FROM foodbridge:%s\nRUN echo candidate > /app/ci-candidate.txt\n' "$GITHUB_SHA" | docker build -q -t foodbridge:candidate -
+  record "A ready · ${a:7:12} · $count user record(s)"
+  printf 'FROM foodbridge:%s\nRUN echo candidate > /app/ci-candidate.html\n' "$GITHUB_SHA" | docker build -q -t foodbridge:candidate -
   b=$(docker image inspect -f '{{.Id}}' foodbridge:candidate)
   test "$a" != "$b"
   run bash deploy.sh use foodbridge:candidate candidate
   verify "$b" candidate
-  curl -fsS http://127.0.0.1:3080/ci-candidate.txt | grep -qx candidate
+  curl -fsS http://127.0.0.1:3080/ci-candidate.html | grep -qx candidate
   record "B ready · ${b:7:12} · candidate page verified"
   run docker compose -f monitoring/docker-compose.yml up -d
   wait_for check_state 1 absent
@@ -74,8 +74,9 @@ drill() {
   record 'Prometheus · FoodBridgeDown firing'
   run bash deploy.sh rollback
   verify "$a" "$GITHUB_SHA"
+  test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3080/ci-candidate.html)" = 404
   test "$(rows)" = "$count"
-  record "Rollback restored A · ${a:7:12} · $count user rows retained"
+  record "Rollback restored A · ${a:7:12} · $count user record(s) retained"
   wait_for check_state 1 absent
   curl -fsS http://127.0.0.1:3080/status.html >/dev/null
   curl -fsS http://127.0.0.1:3001/api/health | jq -e '.database == "ok"' >/dev/null
