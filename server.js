@@ -24,6 +24,14 @@ const helmet = require('helmet');         // Adds security headers
 const rateLimit = require('express-rate-limit'); // Blocks too-many-requests attacks
 
 const app = express();
+const revision = process.env.APP_REVISION || 'development';
+let requests = 0;
+let serverErrors = 0;
+app.use((req, res, next) => {
+  requests++;
+  res.on('finish', () => { if (res.statusCode >= 500) serverErrors++; });
+  next();
+});
 
 // ---- SAFETY MIDDLEWARE ----
 app.use(helmet({ contentSecurityPolicy: false }));                        // Secure headers on every response
@@ -43,11 +51,30 @@ app.use(cors({
 // Serve the website (all .html/.css/.js) straight from this server.
 // WHY: one command runs the WHOLE app (backend + frontend), and deploying
 // is a single service. Open http://localhost:3000 and everything just works.
-app.use(express.static(__dirname));
+// Only publish the web assets. Deployment tools and SQL stay outside the site.
+const staticFiles = express.static(__dirname);
+app.use((req, res, next) => {
+  if (req.path === '/' || /^\/[\w-]+\.html$/.test(req.path)) return staticFiles(req, res, next);
+  next();
+});
+for (const dir of ['images', 'js', 'location']) {
+  app.use('/' + dir, express.static(require('path').join(__dirname, dir)));
+}
 
 // Simple health check — hosts like Render ping this to see if we're alive.
 app.get('/api/health', (req, res) => {
-  res.json({ success: true, status: 'ok', service: 'Crumbs to Care API' });
+  res.json({ success: true, status: 'ok', service: 'Crumbs to Care API', revision });
+});
+
+app.get('/metrics', (req, res) => {
+  res.type('text/plain').send([
+    '# TYPE foodbridge_http_requests_total counter',
+    'foodbridge_http_requests_total ' + requests,
+    '# TYPE foodbridge_http_5xx_total counter',
+    'foodbridge_http_5xx_total ' + serverErrors,
+    '# TYPE foodbridge_uptime_seconds gauge',
+    'foodbridge_uptime_seconds ' + Math.floor(process.uptime()), ''
+  ].join('\n'));
 });
 
 // ---- SECRET CHECK ----
@@ -59,15 +86,21 @@ if (!JWT_SECRET) {
 }
 
 // ---- DATABASE CONNECTION ----
-const db = mysql.createConnection({
+const db = mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
+  port: Number(process.env.DB_PORT || 3306),
+  connectionLimit: 5,
+  connectTimeout: 4000,
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'fooddonate'
 });
-db.connect((err) => {
-  if (err) console.log('❌ Database connection failed:', err.message);
-  else console.log('✅ Connected to MySQL!');
+// Readiness also checks the delivery migration, unlike the liveness probe.
+app.get('/api/ready', (req, res) => {
+  db.query('SELECT u.id, d.agent_id, d.taken_by, a.id, m.id FROM users u, donations d, delivery_agents a, contact_messages m LIMIT 0', err => {
+    res.status(err ? 503 : 200).set('Cache-Control', 'no-store')
+      .json({ success: !err, revision, database: err ? 'unavailable' : 'ready' });
+  });
 });
 
 // =============================================================
@@ -386,7 +419,7 @@ app.use((err, req, res, next) => {
 //  START SERVER
 // =============================================================
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+app.listen(Number(PORT), process.env.APP_HOST || '0.0.0.0', () => {
   console.log(`🚀 Server running at http://localhost:${PORT}`);
   console.log(`   Open the site:  http://localhost:${PORT}/index.html`);
 });

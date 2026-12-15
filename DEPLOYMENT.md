@@ -1,76 +1,41 @@
-# 🚀 Deployment Guide — Making Food Bridge Live
+# FoodBridge deployment
 
-This app is **one service**: the Node server serves BOTH the website and the API.
-So you deploy it once and get a single live URL. 🎉
+## Run your own copy
 
-> ⚠️ **GitHub Pages will NOT work fully** — it only hosts static HTML/CSS/JS and
-> cannot run Node.js or MySQL. Use it only if you want a "look but no login" demo.
-> For the real, working app (login + database), use **Render** below.
+Use Docker with Linux containers, Docker Compose v2 with --wait, Bash, curl and OpenSSL. On Windows start Docker Desktop and use Git Bash. The app and MySQL run in containers. You don't need Node or MySQL on your laptop.
 
----
+~~~bash
+git clone --branch feature/ci https://github.com/f2024-0671-MAK/FoodBridge.git
+cd FoodBridge
+bash deploy.sh
+~~~
 
-## Option A — Full app on Render (recommended)
+Open http://127.0.0.1:3080/ and check /status.html and /api/ready. The frontend uses the same host and port as the web page. If the port is busy, use APP_PORT=4080 bash deploy.sh and browse to port 4080. Each machine gets its own data. Use a shared server if everyone needs to see the same donations.
 
-### 1. Get a free MySQL database
+- To stop, run `bash deploy.sh down`. To restart, run `bash deploy.sh`. After a clean checkout, update with `git pull --ff-only` and rerun the script.
+- The foodbridge-team project keeps MySQL in a named volume. Initialization SQL runs only on a new volume. Keep ~/.foodbridge-team/credentials private and backed up alongside the database. Losing it can prevent reconnection. Run one team stack per host.
+- The script checks the home page and the expected revision with a database readiness check. It tries the last healthy image if an update fails. For manual image rollback run `bash deploy.sh rollback`. Keep the previous image locally. Schema and data changes need separate backups and migrations.
+- Use a clean checkout. Keep secrets outside the build directory. The original development Compose project on port 3000 is separate.
 
-Render's free tier gives Postgres, not MySQL — so use a free managed MySQL:
+## What GitHub Actions verifies
 
-- **Railway** (railway.app) → New → Database → MySQL, or
-- **Aiven** (aiven.io) free MySQL, or
-- **Clever Cloud** free MySQL
+Pushes and pull requests build the app, check dependencies and run API tests with MySQL. A second Ubuntu runner loads the saved image without rebuilding it, runs the team stack, tests frontend routing and repeats the API tests. The runner is temporary. Only the dedicated feature/ci demo release for Sidrah-Naz feeds the existing laptop watcher. Teammates can run the Docker stack independently.
 
-Copy the connection details it gives you: **host, user, password, database name**.
-Then open that database and run `database.sql` and `database-phase2.sql` in it
-(most providers have a web SQL console, or use MySQL Workbench with the remote host).
+## Optional shared Linux server
 
-### 2. Push this project to GitHub
+After integration, only a push to main in f2024-0671-MAK/FoodBridge can publish or deploy. Leave both flags off until the team has agreed on a destination. Use GitHub Settings → Secrets and variables → Actions. Never paste keys into the repository or chat.
 
-```
-git init
-git add .
-git commit -m "Food Bridge - Crumbs to Care"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/food-bridge.git
-git push -u origin main
-```
+1. Set repository variable DOCKERHUB_USERNAME and secret DOCKERHUB_TOKEN with push access to that account's foodbridge repository. Set variable ENABLE_DOCKERHUB=true to publish a tested commit tag. The deploy job uses its digest.
+2. Prepare a reachable Linux x86-64 host with the prerequisites above and SSH on port 22. Use a dedicated account authorized for Docker. For a private image, log in on the host with read-only registry access. Protect the production environment with a main-only branch rule before adding deployment credentials.
+3. In the production environment add secrets SERVER_HOST (hostname or IPv4), SERVER_USER, SSH_PRIVATE_KEY and SSH_KNOWN_HOSTS (verified known_hosts entry for the host). Install the matching public key for the deployment account. Set repository variable ENABLE_SERVER_DEPLOY=true. Keep publishing enabled too.
+4. On the next approved main push, check publish and deploy in Actions. The job transfers Compose and initialization files over SSH, pulls the exact image and verifies readiness. Compare the revision on /api/ready with the commit. Repeat after the next change.
+5. The service listens on the server's loopback interface. For private access use `ssh -N -L 4080:127.0.0.1:3080 USER@HOST` and visit http://127.0.0.1:4080/. For shared web access, configure an HTTPS reverse proxy to 127.0.0.1:3080 and verify the external URL. Keep MySQL private.
 
-(The `.gitignore` keeps your `.env` secret out of GitHub — good.)
+## Other hosting options
 
-### 3. Create the web service on Render
+The inherited render.yaml is an alternative template. For that route configure managed MySQL with both SQL scripts in order, set DB_HOST, DB_USER, DB_PASSWORD, DB_NAME and JWT_SECRET privately, and set ALLOWED_ORIGINS to the deployed HTTPS origin. Serve the frontend and API together. Verify /api/ready after deployment.
 
-1. Go to [render.com](https://render.com) → **New** → **Web Service**
-2. Connect your GitHub repo (Render auto-detects `render.yaml`)
-3. In **Environment**, add these variables (from step 1):
-   - `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
-   - `ADMIN_EMAIL`  → your admin email
-   - `ADMIN_PASSWORD_HASH` → run locally:
-     `node -e "console.log(require('bcryptjs').hashSync('YOUR_PASSWORD',10))"`
-   - `ALLOWED_ORIGINS` → your Render URL, e.g. `https://crumbs-to-care.onrender.com`
-   - (`JWT_SECRET` is generated automatically)
-4. Click **Deploy**. When it's live, open the URL — the whole site works! ✅
-
-### 4. Point the frontend at your live API
-
-Open `js/config.js` and set:
-
-```js
-const LIVE_API = "https://crumbs-to-care.onrender.com"; // your Render URL
-```
-
-Commit & push — Render redeploys automatically.
-
----
-
-## Option B — Frontend on GitHub Pages, backend on Render
-
-Only do this if you specifically want the site on GitHub Pages:
-
-1. Deploy the backend on Render (Option A steps 1–3).
-2. Put the Render URL in `js/config.js` → `LIVE_API`.
-3. Add your GitHub Pages URL to `ALLOWED_ORIGINS` on Render.
-4. Enable GitHub Pages in your repo settings (Deploy from `main` branch).
-
----
+The team stack covers donor and courier flows. Before opening a shared site to the public, restrict ALLOWED_ORIGINS and supply ADMIN_EMAIL and ADMIN_PASSWORD_HASH through private runtime configuration if admin login is required. These optional settings are absent from the default Compose stack.
 
 ## Quick local run (no deployment)
 

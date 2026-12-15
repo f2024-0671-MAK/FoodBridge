@@ -1,0 +1,180 @@
+name: ci
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Validate JavaScript and Compose
+        run: |
+          bash -n deploy.sh
+          for file in server.js js/config.js *.mjs; do
+            node --check "$file" > /dev/null 2>&1
+          done
+          docker compose config --quiet > /dev/null 2>&1
+
+      - name: Check production dependencies for high or critical advisories
+        run: npm audit --omit=dev --audit-level=high > /dev/null 2>&1
+
+      - name: Build and wait for MySQL and FoodBridge
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          docker compose up -d --build --wait --wait-timeout 180 > /dev/null 2>&1
+
+      - name: Test registration, login, permissions and donation delivery
+        run: node --test test-api.mjs > /dev/null 2>&1
+
+      - name: Save the image used by the running app
+        shell: bash
+        run: |
+          id=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q app)")
+          docker tag "$id" "foodbridge:$GITHUB_SHA"
+          docker save "foodbridge:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/foodbridge.tar.gz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: image-${{ github.sha }}
+          path: ${{ runner.temp }}/foodbridge.tar.gz
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Remove the isolated CI stack
+        if: always()
+        run: docker compose down --volumes > /dev/null 2>&1
+
+  portable:
+    name: Deploy and test on a fresh host
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: image-${{ github.sha }}
+          path: ${{ runner.temp }}
+      - name: Load tested image
+        run: docker load -i "$RUNNER_TEMP/foodbridge.tar.gz" >/dev/null 2>&1
+      - name: Start the separate team stack and verify its revision
+        run: bash deploy.sh use "foodbridge:$GITHUB_SHA" "$GITHUB_SHA" >/dev/null 2>&1
+      - name: Verify frontend routing on a different port
+        run: |
+          node <<'JS'
+          const vm = require('node:vm');
+          const source = require('node:fs').readFileSync('js/config.js', 'utf8');
+          for (const url of ['http://127.0.0.1:3080/', 'https://demo.example.org/']) {
+            const location = new URL(url);
+            const api = vm.runInNewContext(source + '\nAPI_BASE', { location });
+            require('node:assert/strict').equal(api, location.origin);
+          }
+          JS
+      - name: Repeat integration tests on the deployed image
+        run: TEST_PORT=3080 node --test test-api.mjs >/dev/null 2>&1
+      - name: Stop test containers
+        if: always()
+        run: bash deploy.sh down >/dev/null 2>&1
+
+  publish:
+    needs: portable
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'f2024-0671-MAK/FoodBridge' && vars.ENABLE_DOCKERHUB == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: image-${{ github.sha }}
+          path: ${{ runner.temp }}
+      - name: Load tested image
+        run: docker load -i "$RUNNER_TEMP/foodbridge.tar.gz" >/dev/null 2>&1
+      - name: Publish tested revision to Docker Hub
+        id: push
+        shell: bash
+        env:
+          USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          [[ "$USERNAME" =~ ^[a-z0-9_-]+$ ]]
+          image="$USERNAME/foodbridge:$GITHUB_SHA"
+          printf '%s' "$TOKEN" | docker login -u "$USERNAME" --password-stdin >/dev/null 2>&1
+          trap 'docker logout >/dev/null 2>&1' EXIT
+          docker tag "foodbridge:$GITHUB_SHA" "$image"
+          docker push "$image" >/dev/null 2>&1
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image")
+          echo "image=$USERNAME/foodbridge@${digest##*@}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: publish
+    if: vars.ENABLE_SERVER_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Deploy the pinned image over verified SSH
+        shell: bash
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+          HOST: ${{ secrets.SERVER_HOST }}
+          ACCOUNT: ${{ secrets.SERVER_USER }}
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          [[ "$IMAGE" =~ ^[a-z0-9_-]+/foodbridge@sha256:[0-9a-f]{64}$ ]]
+          [[ "$HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$ACCOUNT" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key" "$dir/hosts"' EXIT
+          printf '%s\n' "$KEY" > "$dir/key"
+          printf '%s\n' "$HOST_KEYS" > "$dir/hosts"
+          tar -czf - compose.team.yml deploy.sh database.sql database-phase2.sql |
+            ssh -i "$dir/key" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/hosts" "$ACCOUNT@$HOST" "mkdir -p foodbridge/$GITHUB_SHA && cd foodbridge/$GITHUB_SHA && tar -xzf - && docker pull '$IMAGE' && bash deploy.sh use '$IMAGE' '$GITHUB_SHA'" >/dev/null 2>&1
+
+  release:
+    name: Release demo revision
+    needs: portable
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/ci' && github.repository == 'f2024-0671-MAK/FoodBridge' && github.actor == 'Sidrah-Naz'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Package the tested source and record the Git tree
+        id: package
+        run: |
+          git archive --format=zip -o foodbridge.zip "$GITHUB_SHA"
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: foodbridge-${{ github.sha }}-${{ steps.package.outputs.tree }}
+          path: foodbridge.zip
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Identify the tested revision for the demo host
+        run: |
+          echo "Eligible for pull-based deployment: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Verify the running revision at /api/ready on the demo host." >> "$GITHUB_STEP_SUMMARY"
