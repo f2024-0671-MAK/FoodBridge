@@ -111,6 +111,37 @@ jobs:
         if: always()
         run: bash ci-checks.sh run bash deploy.sh down
 
+  local-deploy:
+    name: Deploy tested image to demo VM
+    needs: portable
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'f2024-0671-MAK/FoodBridge' && vars.ENABLE_LOCAL_DEPLOY == 'true'
+    runs-on: [self-hosted, linux, x64, foodbridge-demo]
+    environment: local-demo
+    timeout-minutes: 12
+    concurrency:
+      group: foodbridge-demo-host
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: image-${{ github.sha }}
+          path: ${{ runner.temp }}
+      - name: Check main and activate the tested image
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo 'Newer main commit detected. Skipping stale deployment.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          docker load -i "$RUNNER_TEMP/foodbridge.tar.gz"
+          bash deploy.sh use "foodbridge:$GITHUB_SHA" "$GITHUB_SHA"
+          echo "Verified $GITHUB_SHA on the demo VM at http://127.0.0.1:3080/status.html" >> "$GITHUB_STEP_SUMMARY"
+
   publish:
     needs: portable
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'f2024-0671-MAK/FoodBridge' && vars.ENABLE_DOCKERHUB == 'true'
