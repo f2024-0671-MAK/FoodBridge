@@ -1,5 +1,17 @@
 # FoodBridge deployment
 
+## Option A — automatic deployment on the demo laptop
+
+The local-deploy job is off by default. It uses one dedicated Linux x64 VM on the laptop. Anyone can view the same demo through a shared link. A single job targets one runner, even if multiple machines share its label.
+
+1. **Isolate the runner first.** GitHub recommends private repositories for self-hosted runners. This repository is public. A label and this job's conditions cannot prevent another workflow from targeting the runner. Use only a disposable VM without personal files, host mounts, host Docker socket, saved credentials or access to private networks. Use synthetic data. If isolation is unavailable, leave the runner unregistered. See [GitHub guidance](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners).
+2. Protect main with peer review and restrict the local-demo environment to main. Require approval for outside fork workflows. Review all workflow changes before allowing runs. Prepare Docker Engine inside the VM, Compose v2 with --wait, Git, curl, Bash and OpenSSL. Check docker info and docker compose version as the runner user. Keep port 3080 free for the first deployment.
+3. In this fork open Settings → Actions → Runners → New self-hosted runner → Linux → x64. Run the displayed download, verification and registration commands inside the VM, keeping the registration token private. Accept default labels and add foodbridge-demo. Start ./run.sh and confirm Idle. Keep the VM and runner online.
+4. After review, set the repository Actions variable ENABLE_LOCAL_DEPLOY to true. A push to main after the workflow is merged runs tests and the recovery drill, then downloads the tested image and invokes bash deploy.sh use. No Docker Hub login is required. The job skips outdated main revisions. Leave the VM running after the job ends.
+5. Verify the local-deploy job summary and compare the push SHA with curl -fsS http://127.0.0.1:3080/api/ready inside the VM. Check /status.html and repeat after another reviewed change. The second successful release enables bash deploy.sh rollback under the same user. See [rollback steps](ROLLBACK.md).
+6. Optional shared demo from inside the VM with cloudflared installed: run `cloudflared tunnel --url http://127.0.0.1:3080`. Anyone with the temporary URL can access the app. Share only during the demo, use test data and stop the tunnel with Ctrl+C. Keep monitoring and database ports private.
+7. After the demo set ENABLE_LOCAL_DEPLOY to false, stop the runner and remove it in GitHub settings. Disablement alone does not unregister a runner. Stop the demo with bash deploy.sh down from the same checkout.
+
 ## Run your own copy
 
 Use Docker with Linux containers, Docker Compose v2 with --wait, Bash, curl and OpenSSL. On Windows start Docker Desktop and use Git Bash. The app and MySQL run in containers. You don't need Node or MySQL on your laptop.
