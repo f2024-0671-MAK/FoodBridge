@@ -7,14 +7,58 @@ Food-donation web app (Node.js/Express + MySQL), forked from `laxtline/FoodBridg
 
 ## Architecture
 ```mermaid
-flowchart LR
-  Dev[Developer] -->|PR + review| GH[GitHub main]
-  GH -->|push| CI[GitHub Actions: test, fresh-host deploy]
-  CI -->|self-hosted runner| VM[Demo VM: Docker Compose]
-  VM --> App[FoodBridge app] --> DB[(MySQL)]
-  App -->|/metrics| Prom[Prometheus] --> Graf[Grafana + alerts]
-  GH -.manifests.-> K8s[Minikube: k8s/]
-  K8s --> Pods[2x app pods] --> DB2[(MySQL + PVC)]
+flowchart TB
+  %% Styling
+  classDef actor fill:#1f2937,stroke:#60a5fa,stroke-width:2px,color:#f9fafb
+  classDef cicd fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#eef2ff
+  classDef docker fill:#0f2942,stroke:#38bdf8,stroke-width:2px,color:#f0f9ff
+  classDef k8s fill:#172554,stroke:#3b82f6,stroke-width:2px,color:#eff6ff
+  classDef db fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#ecfdf5
+  classDef mon fill:#451a03,stroke:#fbbf24,stroke-width:2px,color:#fffbeb
+
+  Dev([Developer]):::actor -->|PR + review| GH[GitHub: main branch]:::cicd
+
+  subgraph CICD ["CI/CD Pipeline (.github/workflows/ci.yml)"]
+    direction TB
+    CI[GitHub Actions<br/>ci-checks.sh & tests]:::cicd
+    Runner[Self-Hosted Runner<br/>deploy.sh + auto-rollback]:::cicd
+    CI -->|on merge to main| Runner
+  end
+
+  GH -->|push| CI
+
+  subgraph ComposeEnv ["Demo VM: Docker Compose Stack"]
+    direction TB
+    App["FoodBridge App<br/>(node:20-alpine | :3080 -> :3000)<br/>Health: GET /api/health"]:::docker
+    DB[("MySQL 8.4<br/>Health: mysqladmin ping")]:::db
+    Vol[("Volume: dbdata<br/>+ initdb.sql seeds")]:::db
+
+    App <-->|SQL| DB
+    App -.->|depends_on: healthy| DB
+    DB --- Vol
+  end
+
+  subgraph K8sEnv ["Kubernetes Cluster (Minikube - k8s/)"]
+    direction TB
+    K8sSvc[K8s Service]:::k8s
+    Pods["App Deployment<br/>(2x app pods)"]:::k8s
+    K8sDB[("MySQL + PVC<br/>(k8s/db.yaml)")]:::db
+
+    K8sSvc --> Pods
+    Pods <--> K8sDB
+  end
+
+  subgraph Observability ["Monitoring & Alerting (monitoring/)"]
+    direction LR
+    Prom[Prometheus :9090<br/>Alerts: FoodBridgeDown,<br/>FoodBridgeServerErrors]:::mon
+    Graf[Grafana :3001<br/>Dashboards]:::mon
+    Prom -->|PromQL| Graf
+  end
+
+  Runner -->|fresh-host deploy| App
+  GH -.->|manifests: k8s/| K8sSvc
+  Prom -->|scrapes /metrics| App
+  Prom -.->|scrapes /metrics| Pods
 ```
 
 ## Quick start
@@ -37,7 +81,8 @@ flowchart LR
 - Alerts: FoodBridgeDown, FoodBridgeServerErrors (Prometheus).
 
 ## AI tools disclosure
-AI assistants (Claude) were used for explanations, drafting and review. All files were checked, tested and can be explained by the team members.
+AI assistants (Claude, Gemini) were used for explanations, drafting, diagram refinement, and review. All files were checked, tested and can be explained by the team members.
 
 ## License
 MIT (original project by laxtline).
+
