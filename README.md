@@ -75,14 +75,20 @@ flowchart TB
 | Monitoring | monitoring/ (Prometheus, alert rules, Grafana dashboard) | MAK |
 | Rollback | ROLLBACK.md, deploy.sh rollback | Sidra / MAK |
 
+## Containerization (Docker & Compose)
+To ensure consistent execution across development, CI/CD testing, and deployment environments, the **FoodBridge** platform is containerized using Docker and orchestrated via Docker Compose.
+
+The application image is built from a lightweight **`node:20-alpine`** base image rather than the standard Debian-based Node image. Utilizing Alpine Linux significantly reduces the image footprint and minimizes the security attack surface by stripping unnecessary OS packages while preserving full Node.js 20 runtime compatibility. Inside the **`Dockerfile`**, `package*.json` files are copied first and production dependencies are installed via `npm ci --omit=dev` before copying the remaining source code. This leverages Docker layer caching so dependencies are not reinstalled on every code change and prevents `devDependencies` from bloating the production container. A **`.dockerignore`** file excludes `node_modules`, `.env`, and `.git` from the build context, speeding up builds and preventing local secrets or host-compiled binaries from leaking into the image.
+
+Multi-container orchestration is managed through **`docker-compose.yml`**, which coordinates two services: the Node.js web service (`app`, listening on internal port `3000`) and a **`mysql:8.4`** relational database (`db`). Data persistence across container restarts is achieved using a named Docker volume (`dbdata`) mounted to `/var/lib/mysql`, while `database.sql` and `database-phase2.sql` are mounted into `/docker-entrypoint-initdb.d/` to automate schema initialization on first boot. Finally, active **health checks** are configured on both containers (`mysqladmin ping` for MySQL and an HTTP check on `/api/health` for the Node server). Paired with `depends_on: condition: service_healthy`, Compose ensures the application only starts accepting requests once the database is completely ready.
+
 ## Rollback and monitoring
 - Compose: deploy.sh restores the previous version automatically if the health check fails.
 - Kubernetes: `kubectl rollout undo deployment/app`.
 - Alerts: FoodBridgeDown, FoodBridgeServerErrors (Prometheus).
 
 ## AI tools disclosure
-AI assistants (Claude, Gemini) were used for explanations, drafting, diagram refinement, and review. All files were checked, tested and can be explained by the team members.
+AI assistants (Claude, Gemini) were used for explanations, drafting (including the Docker containerization section), diagram refinement, and review. All files and technical details were checked, tested, and verified against the repository by the team members.
 
 ## License
 MIT (original project by laxtline).
-
